@@ -1,11 +1,11 @@
-import { auth } from "@clerk/nextjs/server";
+import { getApiHost, getApiUser } from "@/lib/api-auth";
 import { db, isDuplicateError } from "@/lib/prisma";
 import { usernameSchema } from "@/lib/zod-schemas/username";
 
 export async function GET(request: Request) {
-  const { userId } = await auth();
-  if (!userId)
-    return Response.json({ error: "Not signed in" }, { status: 401 });
+  // Onboarding uses this too, so the host may not exist yet
+  const { error } = await getApiUser();
+  if (error) return error;
 
   const result = usernameSchema.safeParse({
     username: new URL(request.url).searchParams.get("username"),
@@ -20,9 +20,8 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const { userId } = await auth();
-  if (!userId)
-    return Response.json({ error: "Not signed in" }, { status: 401 });
+  const { host, error } = await getApiHost();
+  if (error) return error;
 
   const body = await request.json().catch(() => null);
   const result = usernameSchema.safeParse(body);
@@ -31,11 +30,6 @@ export async function PATCH(request: Request) {
       { error: result.error.issues[0].message },
       { status: 400 },
     );
-  }
-
-  const host = await db.user.findUnique({ where: { clerkUserId: userId } });
-  if (!host) {
-    return Response.json({ error: "Finish your setup first" }, { status: 403 });
   }
 
   const { username } = result.data;

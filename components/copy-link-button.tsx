@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 
 type CopyLinkButtonProps = {
   path: string;
+  variant?: "default" | "outline";
+  className?: string;
 };
 
 const labels = {
@@ -14,7 +16,11 @@ const labels = {
   failed: "Copy failed",
 };
 
-const CopyLinkButton = ({ path }: CopyLinkButtonProps) => {
+const CopyLinkButton = ({
+  path,
+  variant = "default",
+  className = "h-11 w-full shrink-0 px-5 md:w-36",
+}: CopyLinkButtonProps) => {
   const [status, setStatus] = useState<keyof typeof labels>("idle");
 
   const copyLink = async () => {
@@ -30,9 +36,10 @@ const CopyLinkButton = ({ path }: CopyLinkButtonProps) => {
   return (
     <Button
       type="button"
+      variant={variant}
       size="lg"
       onClick={copyLink}
-      className="h-11 w-full shrink-0 px-5 md:w-36"
+      className={className}
     >
       {status === "copied" ? (
         <Check aria-hidden="true" />

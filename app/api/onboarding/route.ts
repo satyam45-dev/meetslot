@@ -1,13 +1,16 @@
 import { currentUser } from "@clerk/nextjs/server";
+import { getApiUser } from "@/lib/api-auth";
 import { db, isDuplicateError } from "@/lib/prisma";
 import { onboardingSchema } from "@/lib/zod-schemas/onboarding";
 
 export async function POST(request: Request) {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
+  const { error } = await getApiUser();
+  if (error) return error;
 
-  const email = user.primaryEmailAddress?.emailAddress;
-  if (!email) {
+  // The name, email and photo come from Clerk, not from the request
+  const user = await currentUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  if (!user || !email) {
     return Response.json(
       { error: "Your account needs an email address." },
       { status: 400 },
