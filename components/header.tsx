@@ -1,6 +1,9 @@
+import { Suspense } from "react";
+import { Show, SignInButton } from "@clerk/nextjs";
 import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import UserMenu from "@/components/user-menu";
 import { cn } from "@/lib/utils";
 
 const outfit = Outfit({ subsets: ["latin"], weight: "600" });
@@ -38,15 +41,26 @@ const Header = () => {
         </Link>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="lg">
-            Login
-          </Button>
+          <Suspense>
+            <Show when="signed-out">
+              <SignInButton>
+                <Button variant="ghost" size="lg">
+                  Sign in
+                </Button>
+              </SignInButton>
+            </Show>
+          </Suspense>
           <Link
             href="/events?create=true"
             className={cn(buttonVariants({ size: "lg" }), "px-3 sm:px-4")}
           >
             Create Event
           </Link>
+          <Suspense>
+            <Show when="signed-in">
+              <UserMenu />
+            </Show>
+          </Suspense>
         </div>
       </nav>
     </header>

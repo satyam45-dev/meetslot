@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Inter } from "next/font/google";
 import Header from "@/components/header";
+import { ClerkProvider } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -15,15 +17,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={inter.variable}>
       <body className="flex min-h-dvh flex-col">
-        <Header />
-        <main className="flex-1">
-          {children}
-        </main>
-        <footer className="border-t bg-background">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 text-center text-sm text-muted-foreground sm:px-6">
-            <p>Made by Satyam</p>
-          </div>
-        </footer>
+        <ClerkProvider
+          appearance={{ theme: shadcn }}
+          signInFallbackRedirectUrl="/dashboard"
+          signUpFallbackRedirectUrl="/dashboard"
+        >
+          <Header />
+          <main className="flex-1">{children}</main>
+          <footer className="border-t bg-background">
+            <div className="mx-auto w-full max-w-6xl px-4 py-6 text-center text-sm text-muted-foreground sm:px-6">
+              <p>Made by Satyam</p>
+            </div>
+          </footer>
+        </ClerkProvider>
       </body>
     </html>
   );
