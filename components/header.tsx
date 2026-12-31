@@ -1,0 +1,56 @@
+import { Outfit } from "next/font/google";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const outfit = Outfit({ subsets: ["latin"], weight: "600" });
+
+const Header = () => {
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-sm">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6"
+      >
+        <Link
+          href="/"
+          aria-label="MeetSlot home"
+          className={cn(
+            outfit.className,
+            "inline-flex shrink-0 items-center text-2xl leading-none tracking-[-0.03em]",
+          )}
+        >
+          Meetsl
+          {/* The "o" is a clock */}
+          <svg
+            viewBox="0 0 100 100"
+            aria-hidden="true"
+            className="mt-[0.16em] mr-[0.03em] ml-[0.05em] h-[0.56em] w-auto"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="50" cy="50" r="41" strokeWidth="18" />
+            <path d="M50 30V52L64 60" strokeWidth="11" />
+          </svg>
+          t
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="lg">
+            Login
+          </Button>
+          <Link
+            href="/events?create=true"
+            className={cn(buttonVariants({ size: "lg" }), "px-3 sm:px-4")}
+          >
+            Create Event
+          </Link>
+        </div>
+      </nav>
+    </header>
+  );
+};
+
+export default Header;
