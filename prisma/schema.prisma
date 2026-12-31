@@ -1,0 +1,89 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  clerkUserId  String        @unique
+  email        String        @unique
+  username     String        @unique
+  name         String?
+  imageUrl     String?
+  timezone     String // IANA name like "Asia/Kolkata", never a fixed offset
+  events       Event[]       @relation("UserEvents")
+  bookings     Booking[]     @relation("UserBookings")
+  availability Availability?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  duration    Int
+  userId      String
+  user        User      @relation("UserEvents", fields: [userId], references: [id])
+  bookings    Booking[]
+  isPrivate   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Booking {
+  id             String   @id @default(uuid())
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  userId         String
+  user           User     @relation("UserBookings", fields: [userId], references: [id])
+  name           String
+  email          String
+  additionalInfo String?
+  startTime      DateTime @db.Timestamptz(3)
+  endTime        DateTime @db.Timestamptz(3)
+  meetLink       String?
+  googleEventId  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Availability {
+  id      String            @id @default(uuid())
+  userId  String            @unique
+  user    User              @relation(fields: [userId], references: [id])
+  days    DayAvailability[]
+  timeGap Int               @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DayAvailability {
+  id             String       @id @default(uuid())
+  availabilityId String
+  availability   Availability @relation(fields: [availabilityId], references: [id], onDelete: Cascade)
+  day            DayOfWeek
+  startMinute    Int
+  endMinute      Int
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}

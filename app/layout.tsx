@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ClerkProvider
           appearance={{ theme: shadcn }}
           signInFallbackRedirectUrl="/dashboard"
-          signUpFallbackRedirectUrl="/dashboard"
+          signUpFallbackRedirectUrl="/onboarding"
         >
           <Header />
           <main className="flex-1">{children}</main>

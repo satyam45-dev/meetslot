@@ -1,7 +1,7 @@
-import { auth } from "@clerk/nextjs/server";
+import { requireHost } from "@/lib/requireHost";
 
 const AvailabilityPage = async () => {
-  await auth.protect();
+  await requireHost();
 
   return <h1 className="text-2xl font-semibold tracking-tight">Availability</h1>;
 };
