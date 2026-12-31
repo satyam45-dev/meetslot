@@ -1,7 +1,7 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn } from "lucide-react";
 
 // Sidebar version: picture, then name, and the whole row is the button
 const wideButton = {
@@ -38,6 +38,11 @@ const UserMenu = ({ inSidebar = false, showName = false }: Props) => {
       appearance={inSidebar ? wideButton : undefined}
     >
       <UserButton.MenuItems>
+        <UserButton.Link
+          label="Dashboard"
+          labelIcon={<ChartNoAxesColumn size={16} />}
+          href="/dashboard"
+        />
         <UserButton.Link
           label="Events"
           labelIcon={<CalendarDays size={16} />}

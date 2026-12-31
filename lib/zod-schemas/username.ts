@@ -8,8 +8,28 @@ export const usernameRule =
 export const usernameError = (username: string) =>
   pattern.test(username) ? undefined : usernameRule;
 
+// A booking link is /<username>, so these would open our own pages instead
+const appPages = new Set([
+  "api",
+  "availability",
+  "dashboard",
+  "events",
+  "meetings",
+  "onboarding",
+  "sign-in",
+  "sign-up",
+]);
+
 export const usernameSchema = z.object({
-  username: z.string().trim().toLowerCase().regex(pattern, usernameRule),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(pattern, usernameRule)
+    .refine(
+      (username) => !appPages.has(username),
+      "This username is already taken. Try another one.",
+    ),
 });
 
 export type UsernameInput = z.infer<typeof usernameSchema>;

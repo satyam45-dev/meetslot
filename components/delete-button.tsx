@@ -1,6 +1,5 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -14,23 +13,39 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-type DeleteEventButtonProps = {
-  id: string;
-  title: string;
+type DeleteButtonProps = {
+  url: string; 
+  label: string;
+  question: string;
+  description: string;
+  confirmText: string;
+  cancelText?: string;
+  className?: string;
+  children: React.ReactNode; 
 };
 
-const DeleteEventButton = ({ id, title }: DeleteEventButtonProps) => {
+const DeleteButton = ({
+  url,
+  label,
+  question,
+  description,
+  confirmText,
+  cancelText = "Cancel",
+  className,
+  children,
+}: DeleteButtonProps) => {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string>();
 
-  const deleteEvent = async () => {
+  const sendDelete = async () => {
     setIsDeleting(true);
     setError(undefined);
     try {
-      const response = await fetch(`/api/events/${id}`, { method: "DELETE" });
+      const response = await fetch(url, { method: "DELETE" });
       // 404 means it's already gone, for example deleted in another tab
       if (response.ok || response.status === 404) {
         setIsOpen(false);
@@ -39,7 +54,7 @@ const DeleteEventButton = ({ id, title }: DeleteEventButtonProps) => {
         setError((await response.json()).error);
       }
     } catch {
-      setError("Could not delete. Please try again.");
+      setError("Something went wrong. Please try again.");
     }
     setIsDeleting(false);
   };
@@ -56,21 +71,24 @@ const DeleteEventButton = ({ id, title }: DeleteEventButtonProps) => {
         render={
           <Button
             variant="ghost"
-            aria-label={`Delete ${title}`}
-            title="Delete"
-            className="size-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            aria-label={label}
+            title={label}
+            className={cn(
+              "h-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
+              className,
+            )}
           />
         }
       >
-        <Trash2 aria-hidden="true" />
+        {children}
       </AlertDialogTrigger>
       <AlertDialogContent className="max-w-[calc(100%-2rem)]">
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">
-            Delete {title}?
+            {question}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Its link will stop working. You can&apos;t undo this.
+            {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
@@ -79,14 +97,14 @@ const DeleteEventButton = ({ id, title }: DeleteEventButtonProps) => {
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel className="h-10 px-4">Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="h-10 px-4">{cancelText}</AlertDialogCancel>
           <Button
             variant="destructive"
-            onClick={deleteEvent}
+            onClick={sendDelete}
             disabled={isDeleting}
             className="h-10 px-4"
           >
-            {isDeleting ? "Deleting..." : "Delete event"}
+            {isDeleting ? "Please wait..." : confirmText}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -94,4 +112,4 @@ const DeleteEventButton = ({ id, title }: DeleteEventButtonProps) => {
   );
 };
 
-export default DeleteEventButton;
+export default DeleteButton;

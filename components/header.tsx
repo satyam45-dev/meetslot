@@ -49,6 +49,18 @@ const Header = () => {
                 </Button>
               </SignInButton>
             </Show>
+            <Show when="signed-in">
+              {/* Not needed next to the sidebar. Small phones have it in the user menu. */}
+              <Link
+                href="/dashboard"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "lg" }),
+                  "group-has-[[data-sidebar]]/body:hidden max-[399px]:hidden",
+                )}
+              >
+                Dashboard
+              </Link>
+            </Show>
           </Suspense>
           <Link
             href="/events?create=true"

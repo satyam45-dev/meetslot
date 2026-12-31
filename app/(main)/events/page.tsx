@@ -15,6 +15,7 @@ const EventsPage = async () => {
       description: true,
       duration: true,
       isPrivate: true,
+      _count: { select: { bookings: true } },
     },
   });
 
@@ -27,10 +28,14 @@ const EventsPage = async () => {
       <CreateEventDialog hasEvents={events.length > 0} />
 
       {events.length > 0 && (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
-          {events.map((event) => (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
+          {events.map(({ _count, ...event }) => (
             <li key={event.id}>
-              <EventCard event={event} username={host.username} />
+              <EventCard
+                event={event}
+                username={host.username}
+                bookings={_count.bookings}
+              />
             </li>
           ))}
         </ul>

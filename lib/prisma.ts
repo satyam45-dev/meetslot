@@ -16,3 +16,7 @@ if (process.env.NODE_ENV !== "production") {
 export const isDuplicateError = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === "P2002";
+
+// The database rule that stops two bookings of one host from overlapping
+export const isOverlapError = (error: unknown) =>
+  error instanceof Error && error.message.includes("Booking_no_overlap");
