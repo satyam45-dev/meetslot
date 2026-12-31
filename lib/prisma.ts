@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/lib/generated/prisma/client";
+import { Prisma, PrismaClient } from "@/lib/generated/prisma/client";
 
 declare global {
   var prisma: PrismaClient | undefined;
@@ -12,3 +12,7 @@ export const db = globalThis.prisma || new PrismaClient({ adapter });
 if (process.env.NODE_ENV !== "production") {
   globalThis.prisma = db;
 }
+// P2002 = a unique field, like username, already has this value
+export const isDuplicateError = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  error.code === "P2002";

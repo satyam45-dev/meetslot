@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="flex min-h-dvh flex-col">
+      <body className="group/body flex min-h-dvh flex-col">
         <ClerkProvider
           appearance={{ theme: shadcn }}
           signInFallbackRedirectUrl="/dashboard"
@@ -24,7 +24,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <Header />
           <main className="flex-1">{children}</main>
-          <footer className="border-t bg-background">
+          {/* Pages with the sidebar have no footer */}
+          <footer className="border-t bg-background group-has-[[data-sidebar]]/body:hidden">
             <div className="mx-auto w-full max-w-6xl px-4 py-6 text-center text-sm text-muted-foreground sm:px-6">
               <p>Made by Satyam</p>
             </div>

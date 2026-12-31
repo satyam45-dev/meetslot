@@ -13,7 +13,7 @@ const Header = () => {
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-sm">
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6"
+        className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 group-has-[[data-sidebar]]/body:max-w-none sm:px-6"
       >
         <Link
           href="/"
@@ -58,7 +58,10 @@ const Header = () => {
           </Link>
           <Suspense>
             <Show when="signed-in">
-              <UserMenu />
+              {/* On big screens the sidebar shows it instead */}
+              <div className="flex md:group-has-[[data-sidebar]]/body:hidden">
+                <UserMenu />
+              </div>
             </Show>
           </Suspense>
         </div>

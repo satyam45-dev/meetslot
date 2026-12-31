@@ -1,26 +1,24 @@
 "use client";
 
-import {
-  startTransition,
-  useActionState,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { CircleCheck, CircleX, LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import TimezoneSelect from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import UsernameStatusIcon from "@/components/username-status-icon";
 import {
   browserTimezone,
   timezoneOption,
   type TimezoneOption,
 } from "@/lib/timezone";
-import { usernameError } from "@/lib/username";
-import { isUsernameFree, saveHost } from "./actions";
+import {
+  useUsernameCheck,
+  usernameMessages,
+  type UsernameStatus,
+} from "@/hooks/use-username-check";
 
-type UsernameStatus = "empty" | "invalid" | "checking" | "free" | "taken" | "unknown";
+type SaveError = { error: string; field?: "username" | "timezone" };
 
 const noSubscribe = () => () => {};
 
@@ -31,34 +29,17 @@ type Props = {
 };
 
 const OnboardingForm = ({ suggestedUsername, suggestedStatus, timezones }: Props) => {
-  const [state, action, pending] = useActionState(saveHost, {});
+  const router = useRouter();
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<SaveError>();
   const [username, setUsername] = useState(suggestedUsername);
-  const [status, setStatus] = useState(suggestedStatus);
+  const { status, checkUsername } = useUsernameCheck(suggestedStatus);
   const [submittedUsername, setSubmittedUsername] = useState<string>();
   const [chosenZone, setChosenZone] = useState<TimezoneOption | null>(null);
 
-  const latestUsername = useRef(suggestedUsername);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
   const changeUsername = (typed: string) => {
-    const value = typed.toLowerCase();
-    setUsername(value);
-    latestUsername.current = value;
-    clearTimeout(timer.current);
-
-    if (!value) return setStatus("empty");
-    if (usernameError(value)) return setStatus("invalid");
-
-    setStatus("checking");
-    // Wait until the user stops typing, so we don't ask the server on every key
-    timer.current = setTimeout(async () => {
-      const result = await isUsernameFree(value).then(
-        (free) => (free ? "free" : "taken"),
-        () => "unknown" as const,
-      );
-      // Ignore an old answer if the user has typed something else since
-      if (latestUsername.current === value) setStatus(result);
-    }, 400);
+    setUsername(typed.toLowerCase());
+    checkUsername(typed);
   };
 
   // Only the browser knows the timezone, so it is empty in the server HTML
@@ -67,32 +48,47 @@ const OnboardingForm = ({ suggestedUsername, suggestedStatus, timezones }: Props
     ? (timezones.find((zone) => zone.value === detected) ?? timezoneOption(detected))
     : null;
 
-  const savedError = submittedUsername === username ? state.usernameError : undefined;
+  const timezone = chosenZone ?? detectedZone;
+
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setSaveError(undefined);
+    setSubmittedUsername(username);
+    try {
+      const response = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, timezone: timezone?.value }),
+      });
+      if (response.ok) {
+        // Keep the button off until the dashboard opens
+        router.replace("/dashboard");
+        return;
+      }
+      setSaveError(await response.json());
+    } catch {
+      setSaveError({ error: "Could not save. Please try again." });
+    }
+    setIsSaving(false);
+  };
+
+  const savedError =
+    saveError?.field === "username" && submittedUsername === username
+      ? saveError.error
+      : undefined;
+  const timezoneError =
+    saveError?.field === "timezone" ? saveError.error : undefined;
   const isError = !!savedError || status === "invalid" || status === "taken";
   const isFree = !isError && status === "free";
 
   const usernameMessage =
     savedError ??
-    {
-      empty: "This goes in the link you share with guests.",
-      invalid: usernameError(username),
-      checking: "Checking...",
-      free: "Username is available",
-      taken: "This username is already taken. Try another one.",
-      unknown: "Could not check this username. Check your internet and type it again.",
-    }[status];
+    usernameMessages[status] ??
+    "This goes in the link you share with guests.";
 
   return (
-    <form
-      // onSubmit instead of action, because React clears the form after an action
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        setSubmittedUsername(username);
-        startTransition(() => action(formData));
-      }}
-      className="mt-8 space-y-6"
-    >
+    <form onSubmit={handleSubmit} className="mt-8 space-y-6">
       <div className="space-y-2">
         <Label htmlFor="username">Username</Label>
         <div className="relative">
@@ -111,14 +107,13 @@ const OnboardingForm = ({ suggestedUsername, suggestedStatus, timezones }: Props
             className="h-11 pr-10"
           />
           <span
-            aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 right-3 flex items-center"
           >
-            {isFree && <CircleCheck className="size-5 text-green-700" />}
-            {isError && <CircleX className="size-5 text-destructive" />}
-            {!isError && status === "checking" && (
-              <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
-            )}
+            <UsernameStatusIcon
+              isError={isError}
+              isFree={isFree}
+              isChecking={status === "checking"}
+            />
           </span>
         </div>
         <p
@@ -142,37 +137,37 @@ const OnboardingForm = ({ suggestedUsername, suggestedStatus, timezones }: Props
           id="timezone"
           name="timezone"
           options={timezones}
-          value={chosenZone ?? detectedZone}
+          value={timezone}
           onChange={setChosenZone}
-          invalid={!!state.timezoneError}
+          invalid={!!timezoneError}
           describedBy="timezone-help"
         />
         <p
           id="timezone-help"
           aria-live="polite"
           className={
-            state.timezoneError
+            timezoneError
               ? "text-sm text-destructive"
               : "text-sm text-muted-foreground"
           }
         >
-          {state.timezoneError ?? "Your weekly hours will use this timezone."}
+          {timezoneError ?? "Your weekly hours will use this timezone."}
         </p>
       </div>
 
-      {state.error && (
+      {saveError && !saveError.field && (
         <p role="alert" className="text-sm text-destructive">
-          {state.error}
+          {saveError.error}
         </p>
       )}
 
       <Button
         type="submit"
         size="lg"
-        disabled={pending || !isFree}
+        disabled={isSaving || !isFree}
         className="h-11 w-full text-base"
       >
-        {pending ? "Saving..." : "Continue"}
+        {isSaving ? "Saving..." : "Continue"}
       </Button>
     </form>
   );
