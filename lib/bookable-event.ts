@@ -3,7 +3,8 @@ import { getBusyTimes } from "./google-calendar";
 import { db } from "./prisma";
 import { bookingDays, getSlots } from "./slots";
 
-export const getBookableEvent = cache(async (id: string) => {
+// To move a booking, pass its id. Its own time then doesn't count as busy.
+export const getBookableEvent = cache(async (id: string, movingId?: string) => {
   const now = new Date();
 
   const event = await db.event.findUnique({
@@ -24,7 +25,12 @@ export const getBookableEvent = cache(async (id: string) => {
           availability: { select: { timeGap: true, days: true } },
           bookings: {
             where: { endTime: { gt: now } },
-            select: { startTime: true, endTime: true },
+            select: {
+              id: true,
+              googleEventId: true,
+              startTime: true,
+              endTime: true,
+            },
           },
         },
       },
@@ -33,6 +39,7 @@ export const getBookableEvent = cache(async (id: string) => {
   if (!event) return null;
 
   const { user: host, ...details } = event;
+  const moving = host.bookings.find((booking) => booking.id === movingId);
 
   const until = new Date(now.getTime() + (bookingDays + 1) * 86_400_000);
   const busyTimes = host.availability
@@ -47,9 +54,14 @@ export const getBookableEvent = cache(async (id: string) => {
         ...host.availability,
         timezone: host.timezone,
         duration: event.duration,
-        bookings: [...host.bookings, ...busyTimes],
+        bookings: [
+          ...host.bookings.filter((booking) => booking !== moving),
+          ...busyTimes.filter(
+            (busy) => busy.googleEventId !== moving?.googleEventId,
+          ),
+        ],
         now,
-      })
+      }).filter((slot) => slot.getTime() !== moving?.startTime.getTime())
     : [];
 
   return { ...details, host, slots };

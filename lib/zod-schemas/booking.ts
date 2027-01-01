@@ -13,4 +13,6 @@ export const bookingSchema = guestSchema.extend({
   startTime: z.iso.datetime("Choose a time."), 
 });
 
+export const rescheduleSchema = bookingSchema.pick({ startTime: true });
+
 export type GuestInput = z.infer<typeof guestSchema>;

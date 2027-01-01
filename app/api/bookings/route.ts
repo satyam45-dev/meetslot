@@ -57,13 +57,14 @@ export async function POST(request: Request) {
   }
 
   // The booking is saved, so a problem at Google must not fail the request
+  const manageLink = `${new URL(request.url).origin}/booking/${booking.id}`;
   let invite = null;
   try {
     invite = await createCalendarEvent({
       clerkUserId: event.host.clerkUserId,
       bookingId: booking.id,
       title: `${event.title}: ${name} and ${event.host.name ?? event.host.username}`,
-      description: additionalInfo,
+      description: `${additionalInfo}\n\nReschedule or cancel: ${manageLink}`.trim(),
       guest: { name, email },
       startTime,
       endTime,
@@ -77,6 +78,7 @@ export async function POST(request: Request) {
 
   return Response.json(
     {
+      id: booking.id,
       startTime,
       endTime,
       isInvited: !!invite,

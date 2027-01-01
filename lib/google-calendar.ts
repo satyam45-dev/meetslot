@@ -53,6 +53,7 @@ const callGoogle = (token: string, url: string, init?: RequestInit) =>
 
 type GoogleTime = { dateTime?: string; date?: string };
 type GoogleEvent = {
+  id: string;
   start: GoogleTime;
   end: GoogleTime;
   transparency?: string;
@@ -76,7 +77,7 @@ export const getBusyTimes = async (
     maxAttendees: "1", // only the host's own answer
     // Only times. We don't need titles or other private details.
     fields:
-      "timeZone,items(start,end,transparency,attendees(self,responseStatus))",
+      "timeZone,items(id,start,end,transparency,attendees(self,responseStatus))",
   });
   const response = await callGoogle(token, `${eventsUrl}?${query}`);
   if (!response.ok) throw new Error(`Google Calendar: ${response.status}`);
@@ -101,6 +102,7 @@ export const getBusyTimes = async (
         ),
     )
     .map((event) => ({
+      googleEventId: event.id,
       startTime: toDate(event.start),
       endTime: toDate(event.end),
     }));
@@ -154,6 +156,31 @@ export const createCalendarEvent = async ({
 
   const event: { id: string; hangoutLink?: string } = await response.json();
   return { googleEventId: event.id, meetLink: event.hangoutLink ?? null };
+};
+
+export const moveCalendarEvent = async (
+  clerkUserId: string,
+  googleEventId: string,
+  startTime: Date,
+  endTime: Date,
+) => {
+  const token = await getToken(clerkUserId);
+  if (!token) return false;
+
+  const response = await callGoogle(
+    token,
+    `${eventsUrl}/${googleEventId}?sendUpdates=all`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        start: { dateTime: startTime.toISOString() },
+        end: { dateTime: endTime.toISOString() },
+      }),
+    },
+  );
+  if (response.status === 404 || response.status === 410) return false;
+  if (!response.ok) throw new Error(`Google Calendar: ${response.status}`);
+  return true;
 };
 
 // Google removes it from both calendars and emails the guest

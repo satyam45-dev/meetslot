@@ -12,6 +12,7 @@ export const usernameError = (username: string) =>
 const appPages = new Set([
   "api",
   "availability",
+  "booking",
   "dashboard",
   "events",
   "meetings",

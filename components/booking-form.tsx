@@ -19,7 +19,8 @@ import {
 import { cn } from "@/lib/utils";
 import { guestSchema, type GuestInput } from "@/lib/zod-schemas/booking";
 
-type BookingFormProps = {
+export type BookingFormProps = {
+  bookingId?: string;
   eventId: string;
   title: string;
   hostName: string;
@@ -30,8 +31,8 @@ type BookingFormProps = {
   guestEmail: string;
 };
 
-// What POST /api/bookings returns
 type Booked = {
+  id: string;
   startTime: string;
   endTime: string;
   isInvited: boolean; 
@@ -67,6 +68,7 @@ const googleCalendarLink = (title: string, start: string, end: string) => {
 };
 
 const BookingForm = ({
+  bookingId,
   eventId,
   title,
   hostName,
@@ -124,14 +126,22 @@ const BookingForm = ({
 
   const onSubmit = async (guest: GuestInput) => {
     try {
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...guest, eventId, startTime: slot }),
-      });
+      const response = await fetch(
+        bookingId ? `/api/bookings/${bookingId}` : "/api/bookings",
+        {
+          method: bookingId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            bookingId
+              ? { startTime: slot }
+              : { ...guest, eventId, startTime: slot },
+          ),
+        },
+      );
       const result = await response.json();
       if (response.ok) {
         setBooked(result);
+        if (bookingId) router.refresh();
       } else if (response.status === 409) {
         // Someone was faster: go back, and load the free times again
         setSlot(undefined);
@@ -141,7 +151,7 @@ const BookingForm = ({
         setError("root", { message: result.error });
       }
     } catch {
-      setError("root", { message: "Could not book. Please try again." });
+      setError("root", { message: "Something went wrong. Please try again." });
     }
   };
 
@@ -150,7 +160,7 @@ const BookingForm = ({
       <div role="status" className="rounded-2xl border p-6 sm:p-8">
         <CircleCheck aria-hidden="true" className="size-8 text-green-700" />
         <h2 className="mt-4 text-2xl font-semibold tracking-tight">
-          Your meeting is booked
+          {bookingId ? "Your meeting is moved" : "Your meeting is booked"}
         </h2>
         <p className="mt-4 font-medium">{longDate(booked.startTime)}</p>
         <p>
@@ -162,8 +172,9 @@ const BookingForm = ({
         {booked.isInvited ? (
           <>
             <p className="mt-4 text-muted-foreground wrap-anywhere">
-              We sent a calendar invite to {getValues("email")}. Open the email
-              and click Yes to add it to your calendar.
+              {bookingId
+                ? `We sent the new time to ${getValues("email")}.`
+                : `We sent a calendar invite to ${getValues("email")}. Open the email and click Yes to add it to your calendar.`}
             </p>
             {booked.meetLink && (
               <a
@@ -179,7 +190,9 @@ const BookingForm = ({
         ) : (
           <>
             <p className="mt-4 text-muted-foreground">
-              Save this time in your calendar, so you don&apos;t forget it.
+              {bookingId
+                ? `Save the new time in your calendar. We can't email ${hostName} about this, so please tell them too.`
+                : "Save this time in your calendar, so you don't forget it."}
             </p>
             <a
               href={googleCalendarLink(
@@ -195,6 +208,15 @@ const BookingForm = ({
             </a>
           </>
         )}
+        <p className="mt-6 border-t pt-4 text-sm text-muted-foreground">
+          Need to change something?{" "}
+          <a
+            href={`/booking/${booked.id}`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Reschedule or cancel
+          </a>
+        </p>
       </div>
     );
   }
@@ -232,54 +254,58 @@ const BookingForm = ({
           </p>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="name">Your name</Label>
-          <Input
-            id="name"
-            {...register("name")}
-            autoComplete="name"
-            autoFocus
-            aria-invalid={!!errors.name}
-            aria-describedby="name-error"
-            className="h-11"
-          />
-          <p id="name-error" role="alert" className="text-sm text-destructive empty:hidden">
-            {errors.name?.message}
-          </p>
-        </div>
+        {!bookingId && (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="name">Your name</Label>
+              <Input
+                id="name"
+                {...register("name")}
+                autoComplete="name"
+                autoFocus
+                aria-invalid={!!errors.name}
+                aria-describedby="name-error"
+                className="h-11"
+              />
+              <p id="name-error" role="alert" className="text-sm text-destructive empty:hidden">
+                {errors.name?.message}
+              </p>
+            </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="email">Your email</Label>
-          <Input
-            id="email"
-            type="email"
-            {...register("email")}
-            autoComplete="email"
-            aria-invalid={!!errors.email}
-            aria-describedby="email-error"
-            className="h-11"
-          />
-          <p id="email-error" role="alert" className="text-sm text-destructive empty:hidden">
-            {errors.email?.message}
-          </p>
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Your email</Label>
+              <Input
+                id="email"
+                type="email"
+                {...register("email")}
+                autoComplete="email"
+                aria-invalid={!!errors.email}
+                aria-describedby="email-error"
+                className="h-11"
+              />
+              <p id="email-error" role="alert" className="text-sm text-destructive empty:hidden">
+                {errors.email?.message}
+              </p>
+            </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="additionalInfo">
-            Anything {hostName} should know?{" "}
-            <span className="font-normal text-muted-foreground">(optional)</span>
-          </Label>
-          <Textarea
-            id="additionalInfo"
-            {...register("additionalInfo")}
-            aria-invalid={!!errors.additionalInfo}
-            aria-describedby="additionalInfo-error"
-            className="max-h-60 min-h-24"
-          />
-          <p id="additionalInfo-error" role="alert" className="text-sm text-destructive empty:hidden">
-            {errors.additionalInfo?.message}
-          </p>
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="additionalInfo">
+                Anything {hostName} should know?{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
+              </Label>
+              <Textarea
+                id="additionalInfo"
+                {...register("additionalInfo")}
+                aria-invalid={!!errors.additionalInfo}
+                aria-describedby="additionalInfo-error"
+                className="max-h-60 min-h-24"
+              />
+              <p id="additionalInfo-error" role="alert" className="text-sm text-destructive empty:hidden">
+                {errors.additionalInfo?.message}
+              </p>
+            </div>
+          </>
+        )}
 
         {errors.root && (
           <p role="alert" className="text-sm text-destructive">
@@ -292,7 +318,13 @@ const BookingForm = ({
           disabled={isSubmitting}
           className="h-11 w-full px-6 text-base sm:w-auto"
         >
-          {isSubmitting ? "Booking..." : "Book meeting"}
+          {bookingId
+            ? isSubmitting
+              ? "Moving..."
+              : "Move meeting"
+            : isSubmitting
+              ? "Booking..."
+              : "Book meeting"}
         </Button>
       </form>
     );
