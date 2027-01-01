@@ -15,7 +15,7 @@ const EventsPage = async () => {
       description: true,
       duration: true,
       isPrivate: true,
-      _count: { select: { bookings: true } },
+      _count: { select: { bookings: { where: { cancelledAt: null } } } },
     },
   });
 

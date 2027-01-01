@@ -52,7 +52,7 @@ export async function DELETE(_request: Request, { params }: Context) {
     return Response.json(
       {
         error:
-          "This event has bookings, so it can't be deleted. You can hide it from your public page instead.",
+          "This event has been booked before, so it can't be deleted. You can hide it from your public page instead.",
       },
       { status: 409 },
     );

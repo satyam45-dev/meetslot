@@ -23,7 +23,11 @@ const DashboardPage = async () => {
 
   const [meetings, isConnected] = await Promise.all([
     db.booking.findMany({
-      where: { userId: host.id, endTime: { gt: new Date() } },
+      where: {
+        userId: host.id,
+        cancelledAt: null,
+        endTime: { gt: new Date() },
+      },
       orderBy: { startTime: "asc" },
       take: 5,
       select: {

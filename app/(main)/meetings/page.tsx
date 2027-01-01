@@ -18,17 +18,24 @@ const MeetingsPage = async () => {
     endTime: true,
     meetLink: true,
     googleEventId: true,
+    cancelledAt: true,
     event: { select: { title: true } },
   };
-  const [upcoming, past, isConnected] = await Promise.all([
+  const [upcoming, past, cancelled, isConnected] = await Promise.all([
     db.booking.findMany({
-      where: { userId: host.id, endTime: { gt: now } },
+      where: { userId: host.id, cancelledAt: null, endTime: { gt: now } },
       orderBy: { startTime: "asc" },
       select,
     }),
     db.booking.findMany({
-      where: { userId: host.id, endTime: { lte: now } },
+      where: { userId: host.id, cancelledAt: null, endTime: { lte: now } },
       orderBy: { startTime: "desc" },
+      take: 20,
+      select,
+    }),
+    db.booking.findMany({
+      where: { userId: host.id, cancelledAt: { not: null } },
+      orderBy: { cancelledAt: "desc" },
       take: 20,
       select,
     }),
@@ -73,7 +80,7 @@ const MeetingsPage = async () => {
             >
               {meeting.email}
             </a>
-            {meeting.meetLink && meeting.endTime > now && (
+            {meeting.meetLink && !meeting.cancelledAt && meeting.endTime > now && (
               <a
                 href={meeting.meetLink}
                 target="_blank"
@@ -89,7 +96,12 @@ const MeetingsPage = async () => {
               </p>
             )}
           </div>
-          {meeting.startTime > now && (
+          {meeting.cancelledAt && (
+            <span className="self-start rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">
+              Cancelled
+            </span>
+          )}
+          {!meeting.cancelledAt && meeting.startTime > now && (
             <DeleteButton
               url={`/api/bookings/${meeting.id}`}
               label={`Cancel the meeting with ${meeting.name}`}
@@ -140,6 +152,13 @@ const MeetingsPage = async () => {
         <section className="space-y-4">
           <h2 className="text-lg font-semibold">Past</h2>
           {showMeetings(past)}
+        </section>
+      )}
+
+      {cancelled.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Cancelled</h2>
+          {showMeetings(cancelled)}
         </section>
       )}
     </div>

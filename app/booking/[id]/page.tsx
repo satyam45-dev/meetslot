@@ -19,7 +19,7 @@ const BookingPage = async ({ params }: PageProps<"/booking/[id]">) => {
   if (!z.uuid().safeParse(id).success) notFound();
 
   const booking = await db.booking.findUnique({
-    where: { id },
+    where: { id, cancelledAt: null },
     select: {
       eventId: true,
       name: true,
@@ -38,7 +38,7 @@ const BookingPage = async ({ params }: PageProps<"/booking/[id]">) => {
           This meeting was cancelled
         </h1>
         <p className="mt-2 text-muted-foreground">
-          It no longer exists. To meet, book a new time with the host&apos;s
+          To meet, book a new time with the host&apos;s
           link.
         </p>
       </div>

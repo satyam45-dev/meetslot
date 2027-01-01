@@ -24,7 +24,7 @@ export const getBookableEvent = cache(async (id: string, movingId?: string) => {
           timezone: true,
           availability: { select: { timeGap: true, days: true } },
           bookings: {
-            where: { endTime: { gt: now } },
+            where: { endTime: { gt: now }, cancelledAt: null },
             select: {
               id: true,
               googleEventId: true,

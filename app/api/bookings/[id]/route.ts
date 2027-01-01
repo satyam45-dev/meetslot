@@ -8,7 +8,7 @@ type Context = { params: Promise<{ id: string }> };
 
 const findUpcoming = (id: string) =>
   db.booking.findFirst({
-    where: { id, startTime: { gt: new Date() } },
+    where: { id, cancelledAt: null, startTime: { gt: new Date() } },
     include: { user: { select: { clerkUserId: true } } },
   });
 
@@ -51,7 +51,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const isInvited = await db.$transaction(
       async (tx) => {
         const { count } = await tx.booking.updateMany({
-          where: { id },
+          where: { id, cancelledAt: null },
           data: { startTime, endTime },
         });
         if (count === 0) return null;
@@ -84,7 +84,8 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 }
 
-// DELETE /api/bookings/:id cancels a meeting and frees its time
+// DELETE /api/bookings/:id cancels a meeting and frees its time.
+// The booking stays in the database, so the host can still see it.
 export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
   const booking = await findUpcoming(id);
@@ -102,6 +103,9 @@ export async function DELETE(_request: Request, { params }: Context) {
     }
   }
 
-  await db.booking.deleteMany({ where: { id } });
+  await db.booking.updateMany({
+    where: { id, cancelledAt: null },
+    data: { cancelledAt: new Date() },
+  });
   return Response.json({ id });
 }

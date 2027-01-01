@@ -54,6 +54,7 @@ model Booking {
   endTime        DateTime @db.Timestamptz(3)
   meetLink       String?
   googleEventId  String?
+  cancelledAt    DateTime? @db.Timestamptz(3)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
