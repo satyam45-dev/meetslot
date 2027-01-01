@@ -119,6 +119,14 @@
 }
 
 @layer base {
+  /* Tailwind shows the normal arrow on buttons, so show the hand instead */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  label[for] {
+    cursor: pointer;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

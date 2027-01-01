@@ -82,7 +82,7 @@ const DeleteButton = ({
       >
         {children}
       </AlertDialogTrigger>
-      <AlertDialogContent className="max-w-[calc(100%-2rem)]">
+      <AlertDialogContent className="max-w-[calc(100%-2rem)] p-6">
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">
             {question}
@@ -96,7 +96,7 @@ const DeleteButton = ({
             {error}
           </p>
         )}
-        <AlertDialogFooter>
+        <AlertDialogFooter className="m-0 border-0 bg-transparent p-0 pt-2">
           <AlertDialogCancel className="h-10 px-4">{cancelText}</AlertDialogCancel>
           <Button
             variant="destructive"

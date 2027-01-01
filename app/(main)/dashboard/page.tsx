@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ExternalLink } from "lucide-react";
 import CopyLinkButton from "@/components/copy-link-button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -11,6 +12,7 @@ import {
 import UsernameForm from "@/components/username-form";
 import { db } from "@/lib/prisma";
 import { requireHost } from "@/lib/require-host";
+import { cn } from "@/lib/utils";
 
 const DashboardPage = async () => {
   const host = await requireHost();
@@ -44,7 +46,7 @@ const DashboardPage = async () => {
         Welcome, {host.name ?? host.username}
       </p>
 
-      <section className="flex flex-col gap-6 rounded-2xl bg-muted p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
+      <section className="flex flex-col gap-6 rounded-2xl bg-muted p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h2 className="text-sm text-muted-foreground">Your booking link</h2>
           <p className="mt-2 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
@@ -52,7 +54,20 @@ const DashboardPage = async () => {
             {host.username}
           </p>
         </div>
-        <CopyLinkButton path={`/${host.username}`} />
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <a
+            href={`/${host.username}`}
+            target="_blank"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              "h-11 px-5",
+            )}
+          >
+            <ExternalLink aria-hidden="true" />
+            View page
+          </a>
+          <CopyLinkButton path={`/${host.username}`} className="h-11 px-5 sm:w-36" />
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

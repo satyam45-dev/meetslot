@@ -24,8 +24,10 @@ type BookingFormProps = {
   title: string;
   hostName: string;
   duration: number;
-  slots: string[]; // free start times in UTC
+  slots: string[]; 
   timezones: TimezoneOption[];
+  guestName: string; 
+  guestEmail: string;
 };
 
 const noSubscribe = () => () => {};
@@ -63,6 +65,8 @@ const BookingForm = ({
   duration,
   slots,
   timezones,
+  guestName,
+  guestEmail,
 }: BookingFormProps) => {
   const router = useRouter();
   const [chosenZone, setChosenZone] = useState<TimezoneOption | null>(null);
@@ -77,7 +81,7 @@ const BookingForm = ({
     formState: { errors, isSubmitting },
   } = useForm<GuestInput>({
     resolver: zodResolver(guestSchema),
-    defaultValues: { name: "", email: "", additionalInfo: "" },
+    defaultValues: { name: guestName, email: guestEmail, additionalInfo: "" },
   });
 
   // Only the browser knows the guest's timezone, so it is empty on the server

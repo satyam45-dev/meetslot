@@ -95,7 +95,7 @@ const TimezoneSelect = ({
                 <Combobox.Item
                   key={option.value}
                   value={option}
-                  className="flex min-h-12 cursor-default items-center gap-2 rounded-lg px-2 text-sm outline-none data-highlighted:bg-accent data-selected:font-medium"
+                  className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm outline-none data-highlighted:bg-accent data-selected:font-medium"
                 >
                   <span className="flex size-4 shrink-0">
                     <Combobox.ItemIndicator>

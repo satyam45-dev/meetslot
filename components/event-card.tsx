@@ -65,7 +65,7 @@ const EventCard = ({ event, username, bookings }: EventCardProps) => {
           question={`Delete ${event.title}?`}
           description="Its link will stop working. You can't undo this."
           confirmText="Delete event"
-          className="bg-destructive px-4 text-white hover:bg-destructive/85 hover:text-white"
+          className="bg-destructive px-4 text-white hover:bg-destructive/85 hover:text-white aria-expanded:bg-destructive aria-expanded:text-white"
         >
           <Trash2 aria-hidden="true" />
           Delete

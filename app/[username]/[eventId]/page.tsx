@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { currentUser } from "@clerk/nextjs/server";
 import { Clock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -26,6 +27,9 @@ export const generateMetadata = async (props: Props): Promise<Metadata> => {
 const EventPage = async (props: Props) => {
   const event = await getEvent(props);
   if (!event) notFound();
+
+  // Guests don't have to sign in, but if they did, we know these already
+  const user = await currentUser();
 
   const hostName = event.host.name ?? event.host.username;
 
@@ -63,6 +67,8 @@ const EventPage = async (props: Props) => {
         duration={event.duration}
         slots={event.slots.map((slot) => slot.toISOString())}
         timezones={listTimezones()}
+        guestName={user?.fullName ?? ""}
+        guestEmail={user?.primaryEmailAddress?.emailAddress ?? ""}
       />
     </div>
   );
