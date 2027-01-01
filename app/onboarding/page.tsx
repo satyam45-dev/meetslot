@@ -1,16 +1,52 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import ConnectCalendar from "@/components/connect-calendar";
 import OnboardingForm from "@/components/onboarding-form";
+import { buttonVariants } from "@/components/ui/button";
+import { calendarScope, isCalendarConnected } from "@/lib/google-calendar";
 import { db } from "@/lib/prisma";
 import { listTimezones } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
 import { usernameError } from "@/lib/zod-schemas/username";
 
-const OnboardingPage = async () => {
-  // Not requireHost() here: it sends new users to this page, so it would loop
+
+const OnboardingPage = async ({ searchParams }: PageProps<"/onboarding">) => {
+
   const { userId } = await auth.protect();
 
   const host = await db.user.findUnique({ where: { clerkUserId: userId } });
-  if (host) redirect("/dashboard");
+  if (host) {
+    const { step } = await searchParams;
+    if (step !== "calendar") redirect("/dashboard");
+
+    const isConnected = await isCalendarConnected(userId);
+    return (
+      <div className="mx-auto w-full max-w-lg px-4 py-16 sm:px-6 sm:py-20">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {isConnected ? "You're all set" : "Add your calendar"}
+        </h1>
+        <p className="mt-2 mb-8 text-muted-foreground">
+          {isConnected
+            ? "Next, set your weekly hours and create an event."
+            : "This is optional. You can also do it later from your dashboard."}
+        </p>
+        <ConnectCalendar isConnected={isConnected} scope={calendarScope} />
+        <Link
+          href="/dashboard"
+          className={cn(
+            buttonVariants({
+              variant: isConnected ? "default" : "ghost",
+              size: "lg",
+            }),
+            "mt-4 h-11 w-full text-base",
+          )}
+        >
+          {isConnected ? "Go to dashboard" : "Skip for now"}
+        </Link>
+      </div>
+    );
+  }
 
   const user = await currentUser();
   const suggestedUsername = (user?.fullName ?? "")

@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { CalendarDays, ExternalLink } from "lucide-react";
+import ConnectCalendar from "@/components/connect-calendar";
 import CopyLinkButton from "@/components/copy-link-button";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -10,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import UsernameForm from "@/components/username-form";
+import { calendarScope, isCalendarConnected } from "@/lib/google-calendar";
 import { db } from "@/lib/prisma";
 import { requireHost } from "@/lib/require-host";
 import { cn } from "@/lib/utils";
@@ -19,18 +21,21 @@ const DashboardPage = async () => {
 
   const siteDomain = (await headers()).get("host") ?? "";
 
-  const meetings = await db.booking.findMany({
-    where: { userId: host.id, endTime: { gt: new Date() } },
-    orderBy: { startTime: "asc" },
-    take: 5,
-    select: {
-      id: true,
-      name: true,
-      startTime: true,
-      endTime: true,
-      event: { select: { title: true } },
-    },
-  });
+  const [meetings, isConnected] = await Promise.all([
+    db.booking.findMany({
+      where: { userId: host.id, endTime: { gt: new Date() } },
+      orderBy: { startTime: "asc" },
+      take: 5,
+      select: {
+        id: true,
+        name: true,
+        startTime: true,
+        endTime: true,
+        event: { select: { title: true } },
+      },
+    }),
+    isCalendarConnected(host.clerkUserId),
+  ]);
 
   const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-US", {
@@ -69,6 +74,8 @@ const DashboardPage = async () => {
           <CopyLinkButton path={`/${host.username}`} className="h-11 px-5 sm:w-36" />
         </div>
       </section>
+
+      <ConnectCalendar isConnected={isConnected} scope={calendarScope} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>

@@ -1,4 +1,5 @@
 import { getBookableEvent } from "@/lib/bookable-event";
+import { createCalendarEvent } from "@/lib/google-calendar";
 import { db, isOverlapError } from "@/lib/prisma";
 import { bookingSchema } from "@/lib/zod-schemas/booking";
 
@@ -37,8 +38,9 @@ export async function POST(request: Request) {
   // The length comes from the event, not from the browser
   const endTime = new Date(startTime.getTime() + event.duration * 60_000);
 
+  let booking;
   try {
-    await db.booking.create({
+    booking = await db.booking.create({
       data: {
         eventId,
         userId: event.host.id,
@@ -54,5 +56,32 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  return Response.json({ startTime, endTime }, { status: 201 });
+  // The booking is saved, so a problem at Google must not fail the request
+  let invite = null;
+  try {
+    invite = await createCalendarEvent({
+      clerkUserId: event.host.clerkUserId,
+      bookingId: booking.id,
+      title: `${event.title}: ${name} and ${event.host.name ?? event.host.username}`,
+      description: additionalInfo,
+      guest: { name, email },
+      startTime,
+      endTime,
+    });
+    if (invite) {
+      await db.booking.update({ where: { id: booking.id }, data: invite });
+    }
+  } catch (error) {
+    console.error("Could not add the booking to Google Calendar", error);
+  }
+
+  return Response.json(
+    {
+      startTime,
+      endTime,
+      isInvited: !!invite,
+      meetLink: invite?.meetLink ?? null,
+    },
+    { status: 201 },
+  );
 }

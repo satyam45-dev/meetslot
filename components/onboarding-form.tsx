@@ -62,8 +62,8 @@ const OnboardingForm = ({ suggestedUsername, suggestedStatus, timezones }: Props
         body: JSON.stringify({ username, timezone: timezone?.value }),
       });
       if (response.ok) {
-        // Keep the button off until the dashboard opens
-        router.replace("/dashboard");
+        // Keep the button off until the next step opens
+        router.replace("/onboarding?step=calendar");
         return;
       }
       setSaveError(await response.json());

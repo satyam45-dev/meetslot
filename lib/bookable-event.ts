@@ -1,6 +1,7 @@
 import { cache } from "react";
+import { getBusyTimes } from "./google-calendar";
 import { db } from "./prisma";
-import { getSlots } from "./slots";
+import { bookingDays, getSlots } from "./slots";
 
 export const getBookableEvent = cache(async (id: string) => {
   const now = new Date();
@@ -15,6 +16,7 @@ export const getBookableEvent = cache(async (id: string) => {
       user: {
         select: {
           id: true,
+          clerkUserId: true,
           name: true,
           username: true,
           imageUrl: true,
@@ -31,12 +33,21 @@ export const getBookableEvent = cache(async (id: string) => {
   if (!event) return null;
 
   const { user: host, ...details } = event;
+
+  const until = new Date(now.getTime() + (bookingDays + 1) * 86_400_000);
+  const busyTimes = host.availability
+    ? await getBusyTimes(host.clerkUserId, now, until).catch((error) => {
+        console.error("Could not read busy times", error);
+        return [];
+      })
+    : [];
+
   const slots = host.availability
     ? getSlots({
         ...host.availability,
         timezone: host.timezone,
         duration: event.duration,
-        bookings: host.bookings,
+        bookings: [...host.bookings, ...busyTimes],
         now,
       })
     : [];

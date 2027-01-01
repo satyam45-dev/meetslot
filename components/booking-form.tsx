@@ -30,6 +30,14 @@ type BookingFormProps = {
   guestEmail: string;
 };
 
+// What POST /api/bookings returns
+type Booked = {
+  startTime: string;
+  endTime: string;
+  isInvited: boolean; 
+  meetLink: string | null;
+};
+
 const noSubscribe = () => () => {};
 
 // "2027-01-04", the date of a slot in the guest's timezone
@@ -73,11 +81,12 @@ const BookingForm = ({
   const [chosenDate, setChosenDate] = useState("");
   const [slot, setSlot] = useState<string>();
   const [slotError, setSlotError] = useState<string>();
-  const [booked, setBooked] = useState<{ startTime: string; endTime: string }>();
+  const [booked, setBooked] = useState<Booked>();
   const {
     register,
     handleSubmit,
     setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<GuestInput>({
     resolver: zodResolver(guestSchema),
@@ -150,21 +159,42 @@ const BookingForm = ({
         <p className="text-muted-foreground">
           {zone.label} ({offset(booked.startTime)})
         </p>
-        <p className="mt-4 text-muted-foreground">
-          We don&apos;t send emails yet, so save this time in your calendar.
-        </p>
-        <a
-          href={googleCalendarLink(
-            `${title} with ${hostName}`,
-            booked.startTime,
-            booked.endTime,
-          )}
-          target="_blank"
-          rel="noreferrer"
-          className={cn(buttonVariants({ size: "lg" }), "mt-6 h-11 px-5")}
-        >
-          Add to Google Calendar
-        </a>
+        {booked.isInvited ? (
+          <>
+            <p className="mt-4 text-muted-foreground wrap-anywhere">
+              We sent a calendar invite to {getValues("email")}. Open the email
+              and click Yes to add it to your calendar.
+            </p>
+            {booked.meetLink && (
+              <a
+                href={booked.meetLink}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block font-medium underline underline-offset-4 wrap-anywhere"
+              >
+                {booked.meetLink.replace("https://", "")}
+              </a>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="mt-4 text-muted-foreground">
+              Save this time in your calendar, so you don&apos;t forget it.
+            </p>
+            <a
+              href={googleCalendarLink(
+                `${title} with ${hostName}`,
+                booked.startTime,
+                booked.endTime,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(buttonVariants({ size: "lg" }), "mt-6 h-11 px-5")}
+            >
+              Add to Google Calendar
+            </a>
+          </>
+        )}
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import CopyLinkButton from "@/components/copy-link-button";
 import DeleteButton from "@/components/delete-button";
+import { isCalendarConnected } from "@/lib/google-calendar";
 import { db } from "@/lib/prisma";
 import { requireHost } from "@/lib/require-host";
 
@@ -15,9 +16,11 @@ const MeetingsPage = async () => {
     additionalInfo: true,
     startTime: true,
     endTime: true,
+    meetLink: true,
+    googleEventId: true,
     event: { select: { title: true } },
   };
-  const [upcoming, past] = await Promise.all([
+  const [upcoming, past, isConnected] = await Promise.all([
     db.booking.findMany({
       where: { userId: host.id, endTime: { gt: now } },
       orderBy: { startTime: "asc" },
@@ -29,6 +32,7 @@ const MeetingsPage = async () => {
       take: 20,
       select,
     }),
+    isCalendarConnected(host.clerkUserId),
   ]);
 
   const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
@@ -69,6 +73,16 @@ const MeetingsPage = async () => {
             >
               {meeting.email}
             </a>
+            {meeting.meetLink && meeting.endTime > now && (
+              <a
+                href={meeting.meetLink}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 block w-fit text-sm font-medium underline underline-offset-4"
+              >
+                Join with Google Meet
+              </a>
+            )}
             {meeting.additionalInfo && (
               <p className="mt-2 text-sm whitespace-pre-line wrap-anywhere">
                 {meeting.additionalInfo}
@@ -80,7 +94,11 @@ const MeetingsPage = async () => {
               url={`/api/bookings/${meeting.id}`}
               label={`Cancel the meeting with ${meeting.name}`}
               question={`Cancel the meeting with ${meeting.name}?`}
-              description={`Other guests can book this time again. We don't send emails yet, so please tell ${meeting.name} at ${meeting.email}.`}
+              description={
+                isConnected && meeting.googleEventId
+                  ? `Google will remove it from both calendars and email ${meeting.name}. Other guests can book this time again.`
+                  : `Other guests can book this time again. We can't email ${meeting.name} about this, so please tell them at ${meeting.email}.`
+              }
               confirmText="Cancel meeting"
               cancelText="Keep it"
               className="-ml-3 self-start px-3 sm:ml-0"
